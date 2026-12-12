@@ -1,0 +1,68 @@
+# SFT: Nemotron 3.5 Lightning (30B-A3B) LoRA on the same per-turn agent rows as the Qwen3-4B run (v2e mix).
+# Adapted from Halo v1.3.0 examples/sft/nemotron_h/nemotron-3.5-lightning-ep8-lora.yaml, on one GPU: adapters on the
+# attention and Mamba projections only, experts frozen (grouped GEMM at ep1), so the adapter is plain PEFT and merges
+# with stock tooling. Data: tool-call arguments as dicts, which the hub template iterates.
+# Launch (in public.ecr.aws/whitecircle/halo:hopper-1.3.0, 1x H200):
+#   python scripts/training/sft.py <this config>
+
+# --- Model ---
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+expert_parallel_size: 1
+use_grouped_gemm: true
+moe_balancing: none   # experts and router frozen
+
+# --- Dataset ---
+dataset:
+- /data/sft.jsonl
+conversation_field: messages
+tools_field: tools
+train_on_completions_only: true
+train_on_last_assistant_only: true  # rows are per-turn prefixes (build_mix.py); only the final teacher turn trains
+# The hub template renders an assistant turn with no reasoning as <think></think> plus its text; the empty block
+# trains with the completion. check_masking.py verifies every final turn is found before training.
+assistant_message_template: "<|im_start|>assistant\n"
+pad_token: <unk>
+test_size: 0.02
+
+# --- LoRA (attention 6/52 layers, Mamba 23/52; conv1d is refused by the mixer) ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- in_proj
+- out_proj
+
+# --- Training ---
+seed: 0
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+num_train_epochs: 2.0
+gradient_accumulation_steps: 32  # 32 per-turn rows per step, as in the Qwen run
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 1.0e-04           # Halo's LoRA starting point; fewer adapted layers than the Qwen run
+lr_scheduler_type: cosine
+warmup_steps: 12
+
+# --- Sequence Length (longest row is 5,031 tokens) ---
+max_length: 8192
+packing: false
+
+# --- Output (a checkpoint every half epoch; pick on the dev split by rollouts) ---
+output_dir: /tmp/ckpt
+eval_strategy: "no"
+save_strategy: steps
+save_steps: 0.25
+save_total_limit: 4
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
