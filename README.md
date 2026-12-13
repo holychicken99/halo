@@ -1,3 +1,5 @@
+**[Agent hygiene: Nemotron 3.5 Lightning](agent_hygiene/README.md)** · When we moved the test, the trained agent delivered 65 clean fixes in 76 attempts. The base model with eight rules delivered 28.
+
 <p align="center">
     <img src="/logo.png" height="100" alt="Halo logo: a white ring on black">
     <h3 align="center">Halo Competition</h3>
