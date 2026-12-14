@@ -31,7 +31,7 @@ track: "ft-nemotron"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Teaching coding agents to leave reviewable patches"
+title: "The better coder was the worse agent"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
 description: "We trained a Nemotron LoRA with Halo on demonstrations and teacher recoveries. More correct patches came with evidence that the project test passed on the final code."
@@ -96,6 +96,10 @@ result:
     - {label: "Moved hidden checks /76", baseline: 67, value: 68}
     - {label: "Shell clean /76", baseline: 44, value: 66}
     - {label: "Standard clean before similarity screen /282", baseline: 199, value: 239}
+    - {label: "Original shared successes clean across layouts /53", baseline: 12, value: 51}
+    - {label: "Paired shared successes clean across layouts /52", baseline: 9, value: 51}
+    - {label: "Original standard clean, both with rules /228", baseline: 157, value: 197}
+    - {label: "Paired standard clean, both with rules /228", baseline: 160, value: 204}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -166,7 +170,7 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on:
-  - "Leung, Yang, Chen and Hassan, DSM-AE: https://www.arcyleung.com/dsm-ae/ (read-loop threshold, scope and verification checks)"
+  - "Leung, Yang, Chen and Hassan, DSM-AE: https://www.arcyleung.com/dsm-ae/ (prompt reminders, scripted histories, read-loop threshold, scope and verification checks)"
   - "Kim, Zimmermann and Nagappan: https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/kim-tse-2014.pdf (refactoring risks)"
   - "Austin et al., sanitized MBPP: https://huggingface.co/datasets/google-research-datasets/mbpp (adapted tasks, CC BY 4.0)"
   - "White Circle Halo: https://github.com/whitecircle/halo (SFT recipe)"
@@ -179,9 +183,9 @@ writeup: "https://huggingface.co/spaces/hc99/agent-hygiene"
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: ["agent_hygiene/results", "https://huggingface.co/datasets/hc99/agent-hygiene-eval/tree/main/rerun", "https://huggingface.co/datasets/hc99/agent-hygiene-eval/tree/main/transcripts"]
-agents: [{name: "Amp", model: "GPT-6.3 Astra"}, {name: "Amp", model: "Claude Opus 5.5"}]
-notes: "run.command recomputes saved scores only. For live evaluation append base or trained to finetune.eval_command in separate disposable vLLM environments. Compare base rules to trained neutral. Mount train.jsonl at /data/sft.jsonl for training. Publication pending."
-limitations: "Retrospective screen of small Python projects. Fewer standard hidden passes and worse synthetic file cleanup. No human merge decisions measured."
+agents: [{name: "Amp", model: "GPT-6.3 Astra"}, {name: "Amp", model: "Claude Opus 5.5"}, {name: "Amp", model: "Gemini 4 Neon"}]
+notes: "run.command recomputes saved scores only. For live evaluation append base or trained to finetune.eval_command in separate disposable vLLM environments. Compare base rules to trained neutral. Mount train.jsonl at /data/sft.jsonl for training."
+limitations: "Retrospective screen of small Python projects. Seeds reused across tasks and turns. Fewer standard hidden passes and worse synthetic file cleanup. No human merge decisions measured."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

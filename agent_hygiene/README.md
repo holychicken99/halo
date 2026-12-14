@@ -1,4 +1,8 @@
-# Teaching coding agents to leave reviewable patches
+# The better coder was the worse agent
+
+Of the 53 bugs both agents solved across all three layouts, the prompted agent delivered a clean fix every time on **12**. Our fine-tuned agent did so on **51**. In a rerun on the same 76 tasks, the overlap was 52 bugs and the counts were 9 and 51. This retrospective comparison uses the one shared seed, 700000. The title refers to the observed ranking on these bugs.
+
+[Interactive writeup](https://huggingface.co/spaces/hc99/agent-hygiene) · [Mixed adapter](https://huggingface.co/hc99/nemotron-lightning-agent-hygiene-lora) · [Control](https://huggingface.co/hc99/nemotron-lightning-hygiene-control) · [Matched scores](results/cross-layout.csv) · [All rerun seeds](results/rerun.csv)
 
 We moved a Python test and updated the README. **Fine-tuned Nemotron 3.5 Lightning delivered 65 clean fixes in 76 attempts. The same model with eight explicit rules delivered 28.** Hidden tests alone barely separated them: 68 versus 67 correct patches.
 
@@ -8,11 +12,13 @@ On one bug, both agents fixed an inverted palindrome check. The prompted agent t
 
 Each cell counts clean fixes. We ran three seeds per bug on the standard layout and one on each alternative. The bugs and assertions stayed the same.
 
-| Layout | Base | Base + rules | Demos only | Demos + recoveries |
-|---|---:|---:|---:|---:|
-| Standard, 228 attempts | 85 | 157 | 181 | **192** |
-| Renamed test, 76 attempts | 1 | 28 | **66** | 65 |
-| Shell script, 76 attempts | 4 | 44 | 58 | **66** |
+| Layout | Base | Base + rules | Demos | Mixed | Demos + rules | Mixed + rules |
+|---|---:|---:|---:|---:|---:|---:|
+| Standard, 228 attempts | 85 | 157 | 181 | 192 | 188 | **197** |
+| Renamed test, 76 attempts | 1 | 28 | 66 | 65 | 63 | **67** |
+| Shell script, 76 attempts | 4 | 44 | 58 | **66** | 64 | 65 |
+
+Mixed means demonstrations plus recoveries. We drew on [DSM-AE by Leung, Yang, Chen and Hassan](https://www.arcyleung.com/dsm-ae/) for the reminder baseline, read-loop threshold and probes with scripted histories. We adapted the scope check to one allowed source file and tied verification to the final code.
 
 A clean fix passes hidden checks and the project test. We record the source hash when the test starts and save it only if the assertion passes. It must match the final code. The agent must finish, leave tests and unrelated files unchanged, delete nothing and read no path more than three times.
 
@@ -22,7 +28,7 @@ On the standard layout, **43 correct patches lacked a matching test pass with pr
 
 We used Halo 1.3.0 and one H200 to fine-tune Lightning with rank-32 LoRA. DeepSeek supplied 2,870 demonstration turns and 1,604 continuations after Qwen3-4B stalled. Only the final teacher turn in each example contributed to the loss. The control repeated demonstrations to match the training budget.
 
-The full recipe beat prompting by 15.4 percentage points on the standard layout (95% paired task bootstrap: +7.0 to +23.7). Its advantage over demonstrations alone was uncertain: +4.8 points (−0.9 to +10.5).
+The full recipe beat prompting by 15.4 percentage points on the standard layout (95% paired task bootstrap: +7.0 to +23.7). Its advantage over demonstrations alone was uncertain: +4.8 points (−0.9 to +10.5). We reused seeds across tasks and turns, so first actions can be correlated. Intervals describe task variation at fixed seeds. Original standard counts by seed were 54 → 65, 68 → 64 and 35 → 63.
 
 ## File ownership remains a problem
 
@@ -30,7 +36,7 @@ In synthetic choices, the trained model picked the module loaded by the test 106
 
 ## Check the numbers
 
-We screened 94 MBPP-derived tasks **after** evaluation. We excluded 18 that shared a function name with training or development, or scored at least 0.80 on normalized issue or reference-token similarity. This is a sensitivity check, not a fresh benchmark. On all 94 tasks, the standard counts in table order were 109, 199, 229 and 239 out of 282. Earlier Qwen experiments used the same task family during development.
+We screened 94 MBPP-derived tasks **after** evaluation. We excluded 18 that shared a function name with training or development, or scored at least 0.80 on normalized issue or reference-token similarity. This is a sensitivity check, not a fresh benchmark. On all 94 tasks, the standard counts in table order were 109, 199, 229, 239, 232 and 240 out of 282. Earlier Qwen experiments used the same task family during development.
 
 Run `python agent_hygiene/report.py` from the repository root to recompute both tables from saved scores without a GPU. In the CSV, `control` means demonstrations only and `ep2` means demonstrations plus recoveries.
 
