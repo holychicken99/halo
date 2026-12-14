@@ -35,7 +35,9 @@ For fresh attempts run `bash agent_hygiene/eval.sh base` and `bash agent_hygiene
 
 ## What it builds on
 
-Attribution pending team lead confirmation.
+We adopted the read-loop threshold from [DSM-AE](https://www.arcyleung.com/dsm-ae/) by Leung, Yang, Chen and Hassan. We adapted its scope and verification checks to require a single-file fix and a passing test tied to the final source. [Kim et al.](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/kim-tse-2014.pdf) motivated the review question.
+
+We adapted [sanitized MBPP](https://huggingface.co/datasets/google-research-datasets/mbpp) tasks (Austin et al., CC BY 4.0) and [Halo’s](https://github.com/whitecircle/halo) SFT recipe for [Nemotron](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16). [DeepSeek](https://www.deepseek.com/) supplied demonstrations and continuations of [Qwen](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) histories.
 
 ## Limits
 

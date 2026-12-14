@@ -165,7 +165,14 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on:
+  - "Leung, Yang, Chen and Hassan, DSM-AE: https://www.arcyleung.com/dsm-ae/ (read-loop threshold, scope and verification checks)"
+  - "Kim, Zimmermann and Nagappan: https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/kim-tse-2014.pdf (refactoring risks)"
+  - "Austin et al., sanitized MBPP: https://huggingface.co/datasets/google-research-datasets/mbpp (adapted tasks, CC BY 4.0)"
+  - "White Circle Halo: https://github.com/whitecircle/halo (SFT recipe)"
+  - "NVIDIA Nemotron: https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (base model)"
+  - "Qwen: https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507 (student histories)"
+  - "DeepSeek: https://www.deepseek.com/ (Flash and Flash-Fast teacher responses via Baseten)"
 writeup: "https://huggingface.co/spaces/hc99/agent-hygiene"
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
@@ -173,7 +180,7 @@ writeup: "https://huggingface.co/spaces/hc99/agent-hygiene"
                     # a "Platforms used" section.
 artifacts: ["agent_hygiene/results", "https://huggingface.co/datasets/hc99/agent-hygiene-eval/tree/main/rerun", "https://huggingface.co/datasets/hc99/agent-hygiene-eval/tree/main/transcripts"]
 agents: [{name: "Amp", model: "GPT-6.3 Astra"}, {name: "Amp", model: "Claude Opus 5.5"}]
-notes: "run.command recomputes saved scores only. For live evaluation append base or trained to finetune.eval_command in separate disposable vLLM environments. Compare base rules to trained neutral. Mount train.jsonl at /data/sft.jsonl for training. Attribution and publication pending."
+notes: "run.command recomputes saved scores only. For live evaluation append base or trained to finetune.eval_command in separate disposable vLLM environments. Compare base rules to trained neutral. Mount train.jsonl at /data/sft.jsonl for training. Publication pending."
 limitations: "Retrospective screen of small Python projects. Fewer standard hidden passes and worse synthetic file cleanup. No human merge decisions measured."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
