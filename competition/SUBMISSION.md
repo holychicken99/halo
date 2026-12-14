@@ -10,6 +10,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Best-use tracks: none
 - Team lead: @holychicken99 (Akki Singh, SFU). Team: Rian Butala (UCLA), Avinash Senthil (Cornell).
 - Branch of the public fork that holds the final code: agent-hygiene
+- Writeup: https://huggingface.co/spaces/hc99/agent-hygiene · X post: https://x.com/Holychicken99/status/2132377467046510975
 
 ## What changed and why
 
