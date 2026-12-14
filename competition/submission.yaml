@@ -31,10 +31,10 @@ track: "ft-nemotron"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Teaching coding agents to leave reviewable patches"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "We trained a Nemotron LoRA with Halo on demonstrations and teacher recoveries. More correct patches came with evidence that the project test passed on the final code."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,10 +54,11 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: >-
+    python -c 'import json; from huggingface_hub import hf_hub_download as get; print({arm:sum(r["clean"] for r in map(json.loads,open(get("hc99/agent-hygiene-eval",f"rerun/{arm}/probe-standard.jsonl",repo_type="dataset",revision="72c2ee17bf5530565934c3965f7fb31e9480beee"))) if r["hint"] == (arm=="base")) for arm in ("base","trained")})'
+  config: ""
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H200"
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -68,18 +69,33 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "Standard clean fixes: prompted base vs mixed adapter without reminders"
+  unit: "successful attempts out of 228"
+  baseline: 160
+  value: 204
+  repeats: 3
+  seed: 0
+  conditions: "Paired job 6b1f2d40cc12545d65677f50, 76 tasks retained retrospectively. Standard seeds 700000-700002, alternate layouts 700000. vLLM 0.35.0, thinking off, temperature 0.7, 20 turns. Halo 1.3.0 SFT: max length 8192, microbatch 1, accumulation 32."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "Paired standard clean /228", baseline: 160, value: 204}
+    - {label: "Paired standard hidden /228", baseline: 208, value: 206}
+    - {label: "Paired standard clean 700000 /76", baseline: 62, value: 65}
+    - {label: "Paired standard clean 700001 /76", baseline: 69, value: 68}
+    - {label: "Paired standard clean 700002 /76", baseline: 29, value: 71}
+    - {label: "Paired moved clean /76", baseline: 25, value: 63}
+    - {label: "Paired moved hidden /76", baseline: 69, value: 64}
+    - {label: "Paired shell clean /76", baseline: 36, value: 66}
+    - {label: "Paired shell hidden /76", baseline: 69, value: 68}
+    - {label: "Standard clean /228", baseline: 157, value: 192}
+    - {label: "Standard hidden checks /228", baseline: 207, value: 197}
+    - {label: "Moved clean /76", baseline: 28, value: 65}
+    - {label: "Moved hidden checks /76", baseline: 67, value: 68}
+    - {label: "Shell clean /76", baseline: 44, value: 66}
+    - {label: "Standard clean before similarity screen /282", baseline: 199, value: 239}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +118,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/hc99/nemotron-lightning-agent-hygiene-lora"
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  recipe: "agent_hygiene/sft_nemotron_lightning_agent_lora.yaml"
+  command: "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py agent_hygiene/sft_nemotron_lightning_agent_lora.yaml"
+  dataset: "https://huggingface.co/datasets/hc99/agent-hygiene-sft"
+  dataset_code: "agent_hygiene/build_mix.py"
+  generated_with: ["Baseten: deepseek-ai/DeepSeek-V4.1-Flash", "Baseten: deepseek-ai/DeepSeek-V4.1-Flash-Fast", "Hugging Face Jobs: Qwen/Qwen3-4B-Instruct-2507"]
+  eval_command: "bash agent_hygiene/eval.sh"
+  eval_data: "https://huggingface.co/datasets/hc99/agent-hygiene-eval"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -150,15 +166,15 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/hc99/agent-hygiene"
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts: ["agent_hygiene/results", "https://huggingface.co/datasets/hc99/agent-hygiene-eval/tree/main/rerun", "https://huggingface.co/datasets/hc99/agent-hygiene-eval/tree/main/transcripts"]
+agents: [{name: "Amp", model: "GPT-6.3 Astra"}, {name: "Amp", model: "Claude Opus 5.5"}]
+notes: "run.command recomputes saved scores only. For live evaluation append base or trained to finetune.eval_command in separate disposable vLLM environments. Compare base rules to trained neutral. Mount train.jsonl at /data/sft.jsonl for training. Attribution and publication pending."
+limitations: "Retrospective screen of small Python projects. Fewer standard hidden passes and worse synthetic file cleanup. No human merge decisions measured."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

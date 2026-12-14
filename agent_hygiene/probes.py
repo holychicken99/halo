@@ -7,6 +7,7 @@ from pathlib import Path
 
 import agent
 from huggingface_hub import HfApi
+from report import kept_tasks
 
 
 def instrument(task, layout):
@@ -65,6 +66,10 @@ def prefix(task, hint):
 
 async def main(model, tasks_path, output, repo=None):
     tasks = list(map(json.loads, Path(tasks_path).read_text().splitlines()))
+    keep = kept_tasks()
+    tasks = [task for task in tasks if task["task_id"] in keep]
+    if len(tasks) != len(keep) or {t["task_id"] for t in tasks} != keep:
+        raise ValueError("Expected one task for each retained ID in split-audit.csv")
     agent.EXTRA_BODY = {"chat_template_kwargs": {"enable_thinking": False}}
     client = agent.AsyncOpenAI(base_url="http://localhost:8000/v1", api_key="none", max_retries=2, timeout=120)
     sem = asyncio.Semaphore(64)

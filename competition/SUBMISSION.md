@@ -7,36 +7,39 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: ft-nemotron
 - Model: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
+- Best-use tracks: none
 - Team lead: @holychicken99
 - Branch of the public fork that holds the final code: agent-hygiene
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+We used Halo SFT to teach Nemotron to verify a patch before handing it over. The adapter learned from successful demonstrations and teacher continuations after a smaller agent stalled. We matched the source hash at the passing project test to the final file. A clean fix also passes hidden checks, stays in scope, preserves other files and finishes without repeated read loops.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Prompted base vs adapter without reminders, on one H200. Training used seed 0, length 8192, microbatch 1 and accumulation 32. We evaluated at temperature 0.7 on 76 retrospectively screened bugs. The original model runs were separate.
+
+- Paired rerun, standard: **160 vs 204 clean fixes** out of 228. Seeds 700000–700002: 62 vs 65, 69 vs 68, 29 vs 71. Hidden checks: 208 vs 206.
+- Paired rerun, seed 700000: moved test 25 vs 63 clean out of 76 (hidden 69 vs 64), shell 36 vs 66 (hidden 69 vs 68).
+- Original runs: standard 157 vs 192 clean (hidden 207 vs 197), moved 28 vs 65 (hidden 67 vs 68), shell 44 vs 66. Before screening: 199 vs 239 standard clean out of 282.
 
 ## How to reproduce
 
+Recompute the saved counts from either checkout, without a GPU:
+
 ```bash
-# the one command from run.command in submission.yaml
+python -c 'import json; from huggingface_hub import hf_hub_download as get; print({arm:sum(r["clean"] for r in map(json.loads,open(get("hc99/agent-hygiene-eval",f"rerun/{arm}/probe-standard.jsonl",repo_type="dataset",revision="72c2ee17bf5530565934c3965f7fb31e9480beee"))) if r["hint"] == (arm=="base")) for arm in ("base","trained")})'
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+For fresh attempts run `bash agent_hygiene/eval.sh base` and `bash agent_hygiene/eval.sh trained` in separate disposable vLLM environments. Compare base rules with trained neutral.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+Attribution pending team lead confirmation.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+The adapter passed fewer standard hidden checks and made worse cleanup decisions in synthetic scenarios. We did not measure human merge decisions.
 
 ## Acknowledgment
 

@@ -1,4 +1,4 @@
-# Did the agent test the code it shipped?
+# Teaching coding agents to leave reviewable patches
 
 We moved a Python test and updated the README. **Fine-tuned Nemotron 3.5 Lightning delivered 65 clean fixes in 76 attempts. The same model with eight explicit rules delivered 28.** Hidden tests alone barely separated them: 68 versus 67 correct patches.
 
@@ -33,5 +33,31 @@ In synthetic choices, the trained model picked the module loaded by the test 106
 We screened 94 MBPP-derived tasks **after** evaluation. We excluded 18 that shared a function name with training or development, or scored at least 0.80 on normalized issue or reference-token similarity. This is a sensitivity check, not a fresh benchmark. On all 94 tasks, the standard counts in table order were 109, 199, 229 and 239 out of 282. Earlier Qwen experiments used the same task family during development.
 
 Run `python agent_hygiene/report.py` from the repository root to recompute both tables from saved scores without a GPU. In the CSV, `control` means demonstrations only and `ep2` means demonstrations plus recoveries.
+
+We replaced a command-name heuristic with a passing assertion tied to the final source hash. `old_clean` gives the previous score (12 vs 18 on the moved test), and `clean` gives the receipt-based score (28 vs 65). Neither training set contained `checks/regression.py` or `check.sh`.
+
+## Did the result repeat?
+
+We ran both policies in one H200 job on the same retained tasks and seeds. Clean fixes rose from 160 to 204 on the standard layout, 25 to 63 on the moved test and 36 to 66 on the shell script. Standard hidden passes fell from 208 to 206. The standard clean counts by seed were 62 → 65, 69 → 68 and 29 → 71. Most of the gain came from the last seed. These are repeat attempts, not new tasks.
+
+## Run the experiment
+
+For fresh scores use one H200 with vLLM 0.35.0, OpenAI's Python client, curl and room for both base and merged weights. Use a fresh disposable environment per command, without secrets or personal files. The agent runs generated shell commands. Set `TMPDIR` to a large scratch volume.
+
+```bash
+bash agent_hygiene/eval.sh base
+bash agent_hygiene/eval.sh trained
+bash agent_hygiene/eval.sh control
+```
+
+Each command prints the episode directory and scores both prompts. Compare `rules` for the base with `neutral` for the adapters. The script uses the 76 retained IDs. For a CPU replay of [saved episodes](https://huggingface.co/datasets/hc99/agent-hygiene-eval), run `python agent_hygiene/report.py /path/to/transcripts/probe-base` and repeat with `probe-ep2` and `probe-control`.
+
+For the paired rerun, use the same report command with prefixes `rerun/base/probe` and `rerun/trained/probe` in the evaluation download.
+
+To retrain, mount [train.jsonl](https://huggingface.co/datasets/hc99/agent-hygiene-sft) as `/data/sft.jsonl` in the Halo 1.3.0 Hopper image. Use `control.jsonl` instead for the demonstration control.
+
+```bash
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py agent_hygiene/sft_nemotron_lightning_agent_lora.yaml
+```
 
 [Per-attempt scores](results/lightning-outcomes.csv) · [Split audit](results/split-audit.csv) · [All workspace checks](results/workspace-results.csv) · [Training config](sft_nemotron_lightning_agent_lora.yaml) · [Evaluation](probes.py) · [Earlier Qwen results](https://github.com/holychicken99/halo/blob/055c675cd9231ae54e7accf490e25d2ed03496ed/agent_hygiene/README.md)
